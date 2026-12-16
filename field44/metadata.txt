@@ -7,7 +7,7 @@ qgisMinimumVersion=3.40
 qgisMaximumVersion=4.99
 description=Geological map sheets on a field44 server: run every step, see every result over the sheet, confirm and download. Needs a key from the server's owner.
 about=Works only with a key issued by the owner of a field44 server: without one the plugin does nothing. Every model runs on the server; QGIS shows the sheet in its own pixel system (streamed), each block's results as layers, and runs, stops and confirms each block's steps through one generic panel. Every block is edited in QGIS with its own tools (each gesture one change-set on the server, the server's Undo and Redo behind Ctrl+Z), in the sheet's pixel system; once georeferenced, the sheet and the confirmed layers are shown on the Earth over a basemap. Hard Trace stays on the website.
-version=0.5.3
+version=0.5.4
 author=Vladislav Balabaev
 email=vv.balabaev@gmail.com
 homepage=https://github.com/vbalab/field44qgis
@@ -18,7 +18,8 @@ category=Web
 icon=icon.svg
 experimental=True
 deprecated=False
-changelog=0.5.3 The plugin's texts name field44 alone: its description, its files and the sheet's pixel system («field44 sheet pixels»).
+changelog=0.5.4 The bundled client names field44 alone too.
+    0.5.3 The plugin's texts name field44 alone: its description, its files and the sheet's pixel system («field44 sheet pixels»).
     0.5.2 Passes the catalogue's security scan (no assert in the plugin's code).
     0.5.1 Fixed: a block's layers stayed as first read when the map changed while they were being read (a Run ending meanwhile); they are read again.
     0.5.0 georeferencing in QGIS: Stage 1's activity while it works; Stage 2's control points seeded as the site seeds them, moved with QGIS's own tools in Sheet view, their role, use, note and coordinates set from a form, pairs added (a click on the sheet, the Earth place typed) and deleted, Reset; the statistics of each panel; the Earth view: Web Mercator over QGIS's OpenStreetMap, each panel's registered GeoTIFF, the pairs' reference and predicted places with their residuals, and the confirmed layers of every block from the download; back to Sheet view to edit. Fixed: an empty working copy typed a text field as a number.

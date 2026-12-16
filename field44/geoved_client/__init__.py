@@ -1,7 +1,7 @@
 # geoved_client, the API client of a field44 server (vendored into the field44 QGIS plugin).
 # Copyright (C) 2026 Vladislav Balabaev.
 # SPDX-License-Identifier: GPL-2.0-or-later
-"""``geoved_client``: a pure-Python client of the field44 (MapMaven) API v1 (README.md beside this package).
+"""``geoved_client``: a pure-Python client of the field44 API v1 (README.md beside this package).
 
 Standard library only, and nothing of ``geology``: it is vendored as a top-level package into the public QGIS plugin
 (GPL), so every import inside it is relative (the package's one local convention, STY-12). Its route table
