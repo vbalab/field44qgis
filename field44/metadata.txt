@@ -1,0 +1,28 @@
+; field44, the QGIS plugin of a field44 server. Copyright (C) 2026 Vladislav Balabaev. GPL-2.0-or-later.
+; The catalogue's fields (plugins.qgis.org/docs/publish). `version` is core/version.py's PLUGIN_VERSION (a test holds
+; them equal).
+[general]
+name=field44
+qgisMinimumVersion=3.40
+qgisMaximumVersion=4.99
+description=Geological map sheets on a field44 server: run every step, see every result over the sheet, confirm and download. Needs a key from the server's owner.
+about=Works only with a key issued by the owner of a field44 server: without one the plugin does nothing. Every model runs on the server; QGIS shows the sheet in its own pixel system (streamed), each block's results as layers, and runs, stops and confirms each block's steps through one generic panel. Every block is edited in QGIS with its own tools (each gesture one change-set on the server, the server's Undo and Redo behind Ctrl+Z), in the sheet's pixel system; once georeferenced, the sheet and the confirmed layers are shown on the Earth over a basemap. Hard Trace stays on the website.
+version=0.5.3
+author=Vladislav Balabaev
+email=vv.balabaev@gmail.com
+homepage=https://github.com/vbalab/field44qgis
+tracker=https://github.com/vbalab/field44qgis/issues
+repository=https://github.com/vbalab/field44qgis
+tags=geology,geological map,digitizing,vectorization,raster,remote
+category=Web
+icon=icon.svg
+experimental=True
+deprecated=False
+changelog=0.5.3 The plugin's texts name field44 alone: its description, its files and the sheet's pixel system («field44 sheet pixels»).
+    0.5.2 Passes the catalogue's security scan (no assert in the plugin's code).
+    0.5.1 Fixed: a block's layers stayed as first read when the map changed while they were being read (a Run ending meanwhile); they are read again.
+    0.5.0 georeferencing in QGIS: Stage 1's activity while it works; Stage 2's control points seeded as the site seeds them, moved with QGIS's own tools in Sheet view, their role, use, note and coordinates set from a form, pairs added (a click on the sheet, the Earth place typed) and deleted, Reset; the statistics of each panel; the Earth view: Web Mercator over QGIS's OpenStreetMap, each panel's registered GeoTIFF, the pairs' reference and predicted places with their residuals, and the confirmed layers of every block from the download; back to Sheet view to edit. Fixed: an empty working copy typed a text field as a number.
+    0.4.0 the legend in QGIS: a legend file added beside the sheet; Stage 1's areas and Stage 2's symbols and descriptions drawn as boxes (one draft, two layers, one Undo), the Link tool, links drawn, Clear and start over with its own Undo; the entries by class with their symbols, the inspector (text, class, index) and the review walk; the reading Run's status card; Stage 3's tree: drag and drop the server allows, Move to, the inspector built from the server's vocabulary, + Entry (its symbol cut on the picture or the sheet, or an image file), + Group, + Age bracket, checks, «As printed», the boxes on the picture; Confirm legend.
+    0.3.0 Restore, the map frame and the polygons in QGIS: the restored picture beside the original, the mask's areas added and removed by drawn rings with its outline read again, the polygon levels and the clean-up as rasters following the pick, the borders edited with QGIS's Vertex tool (a junction moves on every border there), Slice, Cut and Merge (checked by the server first), the classes' palette with its symbols, the inspector and the review walk; Confirm held back as the server tells; the cut's live count; edits unsent when QGIS quit sent at the next open.
+    0.2.0 the faults, the dykes and the strike readings edited in QGIS from the first Run to Confirm: QGIS's own tools on a working copy, each gesture a change-set, the suggestion lists (Accept, Wrong, Remove), Split and Join, the server's Undo and Redo behind Ctrl+Z, a refused edit put back, edits made elsewhere read again; layers styled by the server's roles; the block's probability raster; the poll by the map's pulse.
+    0.1.0 sign-in with a key, the map list, the sheet streamed in its pixel system, every block's steps (settings, Run, progress, Stop, picks, Undo, Redo, Confirm), results as layers, the download, a sheet's upload
