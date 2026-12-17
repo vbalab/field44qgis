@@ -292,7 +292,7 @@ class LegendPairsWidget(_LegendBase):
         """The card while the reading Run works (its job read off the map's pulse, else once by its id)."""
         agent = (view.get("extras") or {}).get("agent") or {}
         job_id = agent.get("job_id") if isinstance(agent, Mapping) else None
-        live = isinstance(agent, Mapping) and bool(agent.get("live")) and isinstance(job_id, int)
+        live = isinstance(agent, Mapping) and bool(agent.get("live")) and isinstance(job_id, str) and bool(job_id)
         if not live:
             self.card.setVisible(False)
             self.refresh()
@@ -300,7 +300,7 @@ class LegendPairsWidget(_LegendBase):
         found = next((j for j in (self.session.jobs if self.session else ()) if j.get("job_id") == job_id), None)
         if found is not None:
             self.show_job(found)
-        elif self.session is not None and isinstance(job_id, int):
+        elif self.session is not None and isinstance(job_id, str):
             self.session.job(job_id, self.show_job)
         self.refresh()
 

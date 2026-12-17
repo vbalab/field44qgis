@@ -211,6 +211,7 @@ def test_the_key_lives_in_qgis_and_the_transport_is_qgiss(
 ) -> None:
     from field44.auth.keys import KeyStore
     from field44.core.session import new_client
+    from field44.core.version import PLUGIN_VERSION
     from field44.geoved_client import ApiError, TransportError
     from field44.net.adapter import QgisTransport
     from field44.net.tasks import TaskRegistry
@@ -221,7 +222,7 @@ def test_the_key_lives_in_qgis_and_the_transport_is_qgiss(
     assert keys.exists(cfg)
     settings = QgsSettings()
     assert not any("gvk_" in str(settings.value(k)) for k in settings.allKeys()), "the key is in no setting"
-    api = new_client(server["base_url"], transport=QgisTransport(cfg), client="qgis/0.1.0")
+    api = new_client(server["base_url"], transport=QgisTransport(cfg), client=f"qgis/{PLUGIN_VERSION}")
     tasks = TaskRegistry()
     got: dict[str, Any] = {}
     tasks.start("caps", lambda _t: api.meta_capabilities(), done=lambda v: got.update(caps=v))
@@ -707,7 +708,11 @@ def test_restore_s_picture_and_the_map_frame_s_areas_in_qgis(
     dock.panel.confirm_button.click()
     wait_until(lambda: dock.panel.model.chip == "confirmed", WAIT, "the frame confirmed",
                lambda: f"{dock.panel.model.chip}; {dock.error.text()}")  # fmt: skip
-    dock.close_map()
+    name = dock.map.name
+    project.removeMapLayer(raster.id())  # the person removes the restored picture: QGIS deletes it ...
+    assert "picture:restore" not in dock.map.rasters_of("restore")
+    dock.close_map()  # ... and the map still closes (it called the deleted layer: a bug hunt of 2026-12-16)
+    assert dock.map is None and project.layerTreeRoot().findGroup(name) is None
 
 
 def test_the_polygons_from_levels_to_confirmed_classes_in_qgis(

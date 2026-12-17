@@ -7,7 +7,7 @@ qgisMinimumVersion=3.40
 qgisMaximumVersion=4.99
 description=Geological map sheets on a field44 server: run every step, see every result over the sheet, confirm and download. Needs a key from the server's owner.
 about=Works only with a key issued by the owner of a field44 server: without one the plugin does nothing. Every model runs on the server; QGIS shows the sheet in its own pixel system (streamed), each block's results as layers, and runs, stops and confirms each block's steps through one generic panel. Every block is edited in QGIS with its own tools (each gesture one change-set on the server, the server's Undo and Redo behind Ctrl+Z), in the sheet's pixel system; once georeferenced, the sheet and the confirmed layers are shown on the Earth over a basemap. Hard Trace stays on the website.
-version=0.5.4
+version=0.6.0
 author=Vladislav Balabaev
 email=vv.balabaev@gmail.com
 homepage=https://github.com/vbalab/field44qgis
@@ -18,7 +18,8 @@ category=Web
 icon=icon.svg
 experimental=True
 deprecated=False
-changelog=0.5.4 The bundled client names field44 alone too.
+changelog=0.6.0 Works with servers that name maps' folders, jobs and the rest by opaque ids. Fixed: a map's download is saved inside the chosen folder whatever the map's name; a map closes after one of its rasters was removed by hand, and a removed raster's access ends; a reply cut short is a connection error, never a partial file saved as whole.
+    0.5.4 The bundled client names field44 alone too.
     0.5.3 The plugin's texts name field44 alone: its description, its files and the sheet's pixel system («field44 sheet pixels»).
     0.5.2 Passes the catalogue's security scan (no assert in the plugin's code).
     0.5.1 Fixed: a block's layers stayed as first read when the map changed while they were being read (a Run ending meanwhile); they are read again.

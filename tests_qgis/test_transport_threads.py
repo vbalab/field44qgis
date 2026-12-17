@@ -12,8 +12,12 @@ import os
 import socket
 import subprocess
 import sys
+import threading
 import time
 from pathlib import Path
+from typing import Any
+
+import pytest
 
 HERE = Path(__file__).resolve().parent
 SECONDS = 20.0
@@ -70,3 +74,50 @@ def test_requests_in_tasks_never_deadlock_with_widgets_deleted_on_the_main_threa
     finally:
         static.kill()
         static.wait()
+
+
+def _one_answer(raw: bytes) -> tuple[socket.socket, threading.Thread]:
+    """A loopback server that answers one request with ``raw`` and hangs up."""
+    server = socket.socket()
+    server.bind(("127.0.0.1", 0))
+    server.listen(1)
+
+    def answer() -> None:
+        conn, _ = server.accept()
+        with conn:
+            conn.recv(65536)
+            conn.sendall(raw)
+
+    thread = threading.Thread(target=answer, daemon=True)
+    thread.start()
+    return server, thread
+
+
+def test_an_answer_cut_short_is_no_answer_and_an_error_status_is_read(qgis_app: Any) -> None:  # noqa: ANN401
+    """A status, then the connection gone before the body ended: a TransportError, never a short body taken whole (a
+    truncated zip or raster written as complete: a bug hunt of 2026-12-16); a whole 404 is read as an answer."""
+    from field44.geoved_client import TransportError
+    from field44.net.adapter import QgisTransport
+
+    cut, thread = _one_answer(b"HTTP/1.1 200 OK\r\nContent-Length: 100\r\nConnection: close\r\n\r\nshort")
+    try:
+        with pytest.raises(TransportError):
+            QgisTransport("").request("GET", f"http://127.0.0.1:{cut.getsockname()[1]}/x", {}, None, 10.0)
+    finally:
+        thread.join(5.0)
+        cut.close()
+    body = b'{"error": "no map", "code": "unknown_map"}'
+    whole, thread = _one_answer(
+        b"HTTP/1.1 404 Not Found\r\nContent-Type: application/json\r\nContent-Length: "
+        + str(len(body)).encode()
+        + b"\r\nConnection: close\r\n\r\n"
+        + body
+    )
+    try:
+        status, _headers, content = QgisTransport("").request(
+            "GET", f"http://127.0.0.1:{whole.getsockname()[1]}/x", {}, None, 10.0
+        )
+    finally:
+        thread.join(5.0)
+        whole.close()
+    assert (status, content) == (404, body)

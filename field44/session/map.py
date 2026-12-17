@@ -86,6 +86,15 @@ def _block_token(view: Mapping[str, Any]) -> str:
     return json.dumps([drafts, results], sort_keys=True)
 
 
+def _layer_id(layer: QgsMapLayer) -> str | None:
+    """The layer's id, or None once QGIS deleted it (the person removed it, or a new project cleared it: a call on
+    the deleted layer raised, and the map would not close until the plugin was reloaded)."""
+    try:
+        return str(layer.id())
+    except RuntimeError:  # the wrapped C++ object is gone
+        return None
+
+
 class MapSession(QObject):
     """One open map (the module docstring).
 
@@ -229,7 +238,8 @@ class MapSession(QObject):
 
             self.tasks.start("field44: end grant", end, hidden=True)
         ids = [i for i, _ in self._layers.values()] + ([self._sheet_id] if self._sheet_id else [])
-        ids += [r["layer"].id() for r in self._rasters.values()] + [x.id() for x in self._scratch.values()]
+        ids += [i for i in (_layer_id(r["layer"]) for r in self._rasters.values()) if i is not None]
+        ids += [i for i in (_layer_id(x) for x in self._scratch.values()) if i is not None]
         self._rasters.clear()
         self._scratch.clear()
         for layer_id in ids:  # by id: the project may have deleted a layer itself (a new project, a clear)
@@ -470,7 +480,9 @@ class MapSession(QObject):
 
     def rasters_of(self, block: str) -> dict[str, QgsRasterLayer]:
         """The block's result rasters in the project (view -> layer)."""
-        return {v: r["layer"] for v, r in self._rasters.items() if v.endswith(f":{block}")}
+        return {
+            v: r["layer"] for v, r in self._rasters.items() if v.endswith(f":{block}") and self._in_project(r["layer"])
+        }
 
     def vectors_of(self, block: str) -> list[QgsMapLayer]:
         """The block's line and polygon layers in the project (its read layers and its editors' working copies)."""
@@ -569,8 +581,8 @@ class MapSession(QObject):
         self.tasks.start(f"field44: run {block}", run, done=lambda _j: self.refresh(), failed=failed)
         self.refresh()
 
-    def stop(self, job_id: int) -> None:
-        """Stop a Run (the server stops at its next checkpoint)."""
+    def stop(self, job_id: str) -> None:
+        """Stop a Run (the server stops at its next checkpoint); ``job_id`` its id, opaque text."""
         api, map_id = self.api, self.map_id
         self._act("stop", lambda: actions.stop(api, map_id, job_id))
 
@@ -777,12 +789,12 @@ class MapSession(QObject):
 
         self.tasks.start(f"field44: {block} {name}", run, done=read, failed=refused, hidden=True)
 
-    def job(self, job_id: int, done: Callable[[Any], None]) -> None:
-        """Read the job ``job_id`` of the map (a ``JobView``) in a task; to ``done`` on the main thread."""
+    def job(self, job_id: str, done: Callable[[Any], None]) -> None:
+        """Read the job ``job_id`` (opaque text) of the map (a ``JobView``) in a task; to ``done`` on the main thread."""
         api, map_id = self.api, self.map_id
 
         def run(_task: ApiTask) -> Any:  # noqa: ANN401 - a JobView
-            return api.jobs_read(map_id, int(job_id))
+            return api.jobs_read(map_id, str(job_id))
 
         def read(found: Any) -> None:  # noqa: ANN401 - run's
             if not self.closed:
@@ -809,7 +821,7 @@ class MapSession(QObject):
         for view in [v for v in self._pictures if v not in pictures]:
             held = self._rasters.pop(view, None)
             self._pictures.pop(view, None)
-            if held is not None and self.project.mapLayer(held["layer"].id()) is not None:
+            if held is not None and self._in_project(held["layer"]):
                 self.project.removeMapLayer(held["layer"].id())
         api, map_id = self.api, self.map_id
         for view, picture in pictures.items():
@@ -834,7 +846,7 @@ class MapSession(QObject):
     def _picture(self, view: str, grant: Mapping[str, Any]) -> None:
         source = mapdata.vsicurl(str(grant["url"]))
         held = self._rasters.get(view)
-        if held is not None and self.project.mapLayer(held["layer"].id()) is not None:
+        if held is not None and self._in_project(held["layer"]):
             swap_raster(held["layer"], source)
             held["grant"] = dict(grant)
             return
@@ -848,7 +860,12 @@ class MapSession(QObject):
     def picture(self, view: str) -> QgsRasterLayer | None:
         """The project's layer of the picture ``view`` beside the sheet (the legend image), once streamed."""
         held = self._rasters.get(view)
-        return None if held is None else held["layer"]
+        return held["layer"] if held is not None and self._in_project(held["layer"]) else None
+
+    def _in_project(self, layer: QgsMapLayer) -> bool:
+        """Whether ``layer`` is alive and still in the project."""
+        layer_id = _layer_id(layer)
+        return layer_id is not None and self.project.mapLayer(layer_id) is not None
 
     def _keep(self, shapes: Any) -> None:  # noqa: ANN401 - a sequence of GeoJSON features
         """Put shapes the sync could not send into «Unsaved edits» (C5.4: nothing drawn is lost silently)."""
@@ -857,7 +874,7 @@ class MapSession(QObject):
             if not kind:
                 continue
             layer = self._scratch.get(kind)
-            if layer is None:
+            if layer is None or not self._in_project(layer):  # the person removed it: a new one keeps the shapes
                 layer = QgsVectorLayer(kind, self.words().t("plugin.sync.scratch"), "memory")
                 set_pixel(layer)
                 self._scratch[kind] = layer
@@ -897,7 +914,7 @@ class MapSession(QObject):
     def _raster(self, block: str, view: str, grant: Mapping[str, Any], *, visible: bool) -> None:
         source = mapdata.vsicurl(str(grant["url"]))
         held = self._rasters.get(view)
-        if held is not None and self.project.mapLayer(held["layer"].id()) is not None:
+        if held is not None and self._in_project(held["layer"]):
             swap_raster(held["layer"], source)
             held["grant"] = dict(grant)
             return
@@ -915,6 +932,15 @@ class MapSession(QObject):
         api, map_id = self.api, self.map_id
         for view, held in list(self._rasters.items()):
             grant = held.get("grant") or {}
+            if not self._in_project(held["layer"]):  # the person removed it: its grant ends, nothing brings it back
+                self._rasters.pop(view, None)
+                if grant.get("grant"):
+
+                    def end(_task: ApiTask, g: Any = grant) -> None:  # noqa: ANN401 - a grant
+                        mapdata.end_grant(api, map_id, str(g["grant"]))
+
+                    self.tasks.start("field44: end grant", end, hidden=True)
+                continue
 
             def renew(_task: ApiTask, g: Any = grant) -> Any:  # noqa: ANN401 - a grant
                 return mapdata.renew_grant(api, map_id, str(g["grant"]))

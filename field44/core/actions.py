@@ -32,9 +32,9 @@ def run(
     return job
 
 
-def stop(api: Client, map_id: str, job_id: int) -> dict[str, Any]:
-    """Stop a Run: the job as it is now (it ends at the server's next checkpoint)."""
-    job: dict[str, Any] = api.jobs_stop(map_id, int(job_id))
+def stop(api: Client, map_id: str, job_id: str) -> dict[str, Any]:
+    """Stop a Run (``job_id``: its id, opaque text): the job as it is now (it ends at the server's next checkpoint)."""
+    job: dict[str, Any] = api.jobs_stop(map_id, str(job_id))
     return job
 
 

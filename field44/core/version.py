@@ -24,7 +24,7 @@ from typing import Any, NamedTuple
 __all__ = ["API_MAJOR", "CLIENT_NAME", "PLUGIN_VERSION", "Verdict", "negotiate", "parse_version", "user_agent_name"]
 
 #: The plugin's version: ``metadata.txt``'s too (a test holds them equal).
-PLUGIN_VERSION = "0.5.4"
+PLUGIN_VERSION = "0.6.0"
 #: What the plugin calls itself in ``X-Geoved-Client`` (the server's ``capabilities.clients`` key).
 CLIENT_NAME = "qgis"
 #: The API major version the plugin speaks (``/api/v1``).

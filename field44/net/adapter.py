@@ -6,7 +6,9 @@ certificate and authentication settings apply, and it is safe in a task's thread
 The key is never in the plugin's hands after sign-in: the client is made with ``key=None`` and this transport names the
 QGIS authentication configuration that holds it (``setAuthCfg``), so QGIS adds ``Authorization`` itself. Every answer
 is returned whatever its status (a 4xx body is read: the client raises the API's error from it); no answer at all
-raises :class:`TransportError`. The newest ``Deprecation`` / ``Sunset`` header the server sent is kept for the dock's
+raises :class:`TransportError`, and so does an answer cut short: a status came, but the connection failed before its
+body ended (Qt's network or proxy error: :func:`_cut_short`), which was once returned as a whole answer, a
+truncated zip or raster written as if complete (a bug hunt of 2026-12-16). The newest ``Deprecation`` / ``Sunset`` header the server sent is kept for the dock's
 banner (:attr:`QgisTransport.sunset`).
 
 Each request object is made by Python, so QGIS's virtual calls on it go through the Python bindings. When the request
@@ -22,6 +24,7 @@ from __future__ import annotations
 
 import threading
 from collections.abc import Mapping
+from typing import Any
 
 from qgis.core import QgsBlockingNetworkRequest
 from qgis.PyQt.QtCore import QByteArray, QUrl
@@ -31,6 +34,18 @@ from ..geoved_client import TransportError
 from ..geoved_client.transport import Reply
 
 __all__ = ["QgisTransport"]
+
+
+#: Qt's ``QNetworkReply.NetworkError`` codes of a connection that failed (1-99 the network's, 100-199 a proxy's): a body
+#: cut short is one (``RemoteHostClosedError``). Never the protocol's (300-399): Qt files an HTTP 400 there
+#: (``ProtocolInvalidOperationError``), an answer the client reads like every other HTTP error status (200-499).
+_CUT_SHORT = (range(1, 200),)
+
+
+def _cut_short(code: Any) -> bool:  # noqa: ANN401 - a Qt enum (Qt 6) or an int-like (Qt 5)
+    """Whether Qt's reply error ``code`` (an enum on Qt 6, an int-like on Qt 5) says the answer did not arrive whole."""
+    value = int(getattr(code, "value", code))  # Qt 6 enums carry .value
+    return any(value in r for r in _CUT_SHORT)
 
 
 def _nothing(*_args: object) -> None:
@@ -101,7 +116,7 @@ class QgisTransport:
             raise TransportError(f"{verb} is not a method QGIS's network stack sends")
         reply = blocking.reply()
         status = reply.attribute(QNetworkRequest.Attribute.HttpStatusCodeAttribute)
-        if status is None or int(status) == 0:
+        if status is None or int(status) == 0 or _cut_short(reply.error()):
             raise TransportError(f"{verb} {url.split('?', 1)[0]}: {blocking.errorMessage() or 'no answer'}")
         answer: dict[str, str] = {}
         for raw in reply.rawHeaderList():

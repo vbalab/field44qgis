@@ -133,7 +133,7 @@ class RouteMethods:
         """``POST /api/v1/folders`` (write; maps:write; Idempotency-Key)."""
         return self.call("folders.create", **kw)
 
-    def folders_delete(self, folder_id: int, **kw: Any) -> Any:
+    def folders_delete(self, folder_id: str, **kw: Any) -> Any:
         """``DELETE /api/v1/folders/{folder_id}`` (write; maps:write)."""
         return self.call("folders.delete", path={"folder_id": folder_id}, **kw)
 
@@ -289,11 +289,11 @@ class RouteMethods:
         """``POST /api/v1/maps/{map_id}/blocks/{block}/confirm`` (write; maps:write)."""
         return self.call("blocks.confirm", path={"map_id": map_id, "block": block}, **kw)
 
-    def jobs_read(self, map_id: str, job_id: int, **kw: Any) -> Any:
+    def jobs_read(self, map_id: str, job_id: str, **kw: Any) -> Any:
         """``GET /api/v1/maps/{map_id}/jobs/{job_id}`` (read; maps:read)."""
         return self.call("jobs.read", path={"map_id": map_id, "job_id": job_id}, **kw)
 
-    def jobs_stop(self, map_id: str, job_id: int, **kw: Any) -> Any:
+    def jobs_stop(self, map_id: str, job_id: str, **kw: Any) -> Any:
         """``POST /api/v1/maps/{map_id}/jobs/{job_id}/stop`` (write; maps:run)."""
         return self.call("jobs.stop", path={"map_id": map_id, "job_id": job_id}, **kw)
 
@@ -361,7 +361,7 @@ class RouteMethods:
         """``GET /api/v1/hub/sites`` (read; hub:read)."""
         return self.call("hub.sites.list", **kw)
 
-    def hub_sites_read(self, site_id: int, **kw: Any) -> Any:
+    def hub_sites_read(self, site_id: str, **kw: Any) -> Any:
         """``GET /api/v1/hub/sites/{site_id}`` (read; hub:read)."""
         return self.call("hub.sites.read", path={"site_id": site_id}, **kw)
 

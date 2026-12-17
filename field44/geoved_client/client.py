@@ -251,11 +251,12 @@ class Client(RouteMethods):
         file: Any,  # noqa: ANN401 - a path or bytes
         *,
         name: str | None = None,
-        folder_id: int | None = None,
+        folder_id: str | None = None,
         idempotency_key: str | None = None,
     ) -> dict[str, Any]:
-        """Upload one sheet (a path, or bytes with ``name``): its result ``{name, state, map, error}``, ``state``
-        ``created`` or ``duplicate`` (the library had the same bytes: ``map`` is that one).
+        """Upload one sheet (a path, or bytes with ``name``) into the library folder ``folder_id`` (its public id, as
+        ``folders_list`` names it; None: the root): its result ``{name, state, map, error}``, ``state`` ``created`` or
+        ``duplicate`` (the library had the same bytes: ``map`` is that one).
 
         Raises:
             ApiError: The upload, or this file on its own line (status 200, the file's own ``code``), was refused.
@@ -275,21 +276,21 @@ class Client(RouteMethods):
         return result
 
     def wait(
-        self, map_id: str, job: Mapping[str, Any] | int, *, poll_s: float = 0.5, timeout_s: float = 900.0
+        self, map_id: str, job: Mapping[str, Any] | str, *, poll_s: float = 0.5, timeout_s: float = 900.0
     ) -> dict[str, Any]:
-        """Poll the job (a ``JobView`` or its id) of the map until it ends; its last ``JobView``.
+        """Poll the job (a ``JobView`` or its id, an opaque text) of the map until it ends; its last ``JobView``.
 
         Raises:
             JobFailed: It ended ``failed``.
             GeovedError: It did not end within ``timeout_s``.
         """
-        view: dict[str, Any] = dict(job) if isinstance(job, Mapping) else self.jobs_read(map_id, int(job))
+        view: dict[str, Any] = dict(job) if isinstance(job, Mapping) else self.jobs_read(map_id, str(job))
         deadline = time.monotonic() + timeout_s
         while view.get("state") not in _ENDED:
             if time.monotonic() > deadline:
                 raise GeovedError(f"job {view.get('job_id')} did not end within {timeout_s:.0f} s")
             self._sleep(poll_s)
-            view = self.jobs_read(map_id, int(view["job_id"]))
+            view = self.jobs_read(map_id, str(view["job_id"]))
         if view.get("state") == "failed":
             raise JobFailed(view)
         return view

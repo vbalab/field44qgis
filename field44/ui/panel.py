@@ -182,7 +182,7 @@ class StepCard(QGroupBox):
     """One step (the module docstring)."""
 
     run = pyqtSignal(str, object)  # step, settings
-    stop = pyqtSignal(int)  # job id
+    stop = pyqtSignal(str)  # job id (opaque text)
     agent_stop = pyqtSignal(str, str)  # step, attempt id
     pick = pyqtSignal(str, str, str)  # step, pick, value
     website = pyqtSignal(str)  # step
@@ -299,7 +299,7 @@ class BlockPanel(QWidget):
     """The generic panel of one block (the module docstring)."""
 
     run = pyqtSignal(str, str, object)  # block, step, settings
-    stop = pyqtSignal(int)
+    stop = pyqtSignal(str)
     agent_stop = pyqtSignal(str, str)  # block, attempt id
     pick = pyqtSignal(str, str, str, str)  # block, step, pick, value
     confirm = pyqtSignal(str, object, bool)  # block, settings or None, empty

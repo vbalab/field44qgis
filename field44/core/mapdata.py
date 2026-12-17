@@ -15,6 +15,7 @@ between polls), then asked again.
 
 from __future__ import annotations
 
+import re
 import time
 import zipfile
 from collections.abc import Callable, Mapping, Sequence
@@ -64,7 +65,7 @@ def wait_job(
         if time.monotonic() > deadline:
             raise GeovedError(f"job {view.get('job_id')} did not end within {timeout_s:.0f} s")
         time.sleep(poll_s)
-        view = api.jobs_read(map_id, int(view["job_id"]))
+        view = api.jobs_read(map_id, str(view["job_id"]))
         if progress is not None:
             progress(view)
     if view.get("state") == "failed":
@@ -160,11 +161,25 @@ def build_export(
     return wait_job(api, map_id, job, cancelled=cancelled, progress=progress)
 
 
+#: What a file name never holds: a folder's separator, what Windows refuses, a control character.
+_UNSAFE_NAME = re.compile(r'[\\/:*?"<>|\x00-\x1f]+')
+#: The longest file name made of a map's name, characters (its ``.zip`` and ``.part`` after it).
+_NAME_CHARS = 120
+
+
+def file_name(name: str, *, fallback: str) -> str:
+    """A map's name as ONE file name in the chosen folder: its separators and what a system refuses made ``_``, no
+    leading or trailing dot or space (so never ``..``), at most :data:`_NAME_CHARS`; ``fallback`` when none is left."""
+    cleaned = _UNSAFE_NAME.sub("_", name).strip(" .")[:_NAME_CHARS].strip(" .")
+    return cleaned or fallback
+
+
 def fetch_export(api: Client, map_id: str, formats: Sequence[str], dest_dir: Path, name: str) -> Path:
-    """The built download of ``formats`` saved as ``dest_dir/<name>.zip``; the file."""
+    """The built download of ``formats`` saved as ``dest_dir/<name>.zip`` (:func:`file_name`: a map's name with a
+    ``/`` or ``..`` once wrote outside the folder); the file."""
     content = api.maps_download(map_id, query={"formats": list(formats)}, timeout=900.0)
     dest_dir.mkdir(parents=True, exist_ok=True)
-    target = dest_dir / f"{name}.zip"
+    target = dest_dir / f"{file_name(name, fallback=map_id)}.zip"
     part = target.with_name(target.name + ".part")
     part.write_bytes(bytes(content))
     part.replace(target)

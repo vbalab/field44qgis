@@ -27,7 +27,7 @@ class FolderDialog(QDialog):
 
     Args:
         words: The words.
-        folders: ``GET /api/v1/folders``'s rows (``{folder_id, name, parent_id}``), parents first.
+        folders: ``GET /api/v1/folders``'s rows (``{folder_id, name, parent_id}``, the ids opaque text), parents first.
         parent: The parent widget.
     """
 
@@ -36,10 +36,10 @@ class FolderDialog(QDialog):
         self.setWindowTitle(words.t("plugin.upload.title"))
         self.combo = QComboBox()
         self.combo.addItem(words.t("plugin.upload.root"), None)
-        names = {int(f["folder_id"]): str(f.get("name") or "") for f in folders}
-        parents = {int(f["folder_id"]): f.get("parent_id") for f in folders}
+        names = {str(f["folder_id"]): str(f.get("name") or "") for f in folders}
+        parents = {str(f["folder_id"]): f.get("parent_id") for f in folders}
 
-        def path(fid: int) -> str:
+        def path(fid: str) -> str:
             parts, seen = [], set()
             at: Any = fid
             while at is not None and at in names and at not in seen:
@@ -59,17 +59,17 @@ class FolderDialog(QDialog):
         layout.addLayout(form)
         layout.addWidget(buttons)
 
-    def folder_id(self) -> int | None:
-        """The folder chosen (None: the root)."""
+    def folder_id(self) -> str | None:
+        """The folder chosen, its id (None: the root)."""
         data = self.combo.currentData()
-        return None if data is None else int(data)
+        return None if data is None else str(data)
 
 
 def upload(
     api: Any,  # noqa: ANN401 - the shared client
     tasks: TaskRegistry,
     path: Path,
-    folder_id: int | None,
+    folder_id: str | None,
     *,
     done: Callable[[dict[str, Any]], None],
     failed: Callable[[BaseException], None],

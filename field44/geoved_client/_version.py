@@ -4,4 +4,4 @@
 """The client's version: sent as ``X-Geoved-Client: python/<version>`` (the server refuses one older than its
 ``capabilities.clients.python`` with 426 ``upgrade_required``)."""
 
-__version__ = "0.1.0"
+__version__ = "0.2.0"  # 0.2.0 (2026-12-16): every id the API names is opaque text (folders, jobs, accounts ...)

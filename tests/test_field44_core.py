@@ -10,6 +10,7 @@ import re
 from field44.core import own_words
 from field44.core.errors import describe
 from field44.core.library import Library, grouped, search
+from field44.core.mapdata import file_name
 from field44.core.redact import redact
 from field44.core.version import PLUGIN_VERSION, negotiate, parse_version
 from field44.core.words import Words, plural_category
@@ -72,7 +73,15 @@ def test_a_failure_is_said_by_its_code_then_the_servers_sentence_then_what_to_do
     net = describe(TransportError("GET https://x: refused"), words)
     assert (net.code, net.headline) == ("network", "The server cannot be reached.") and "proxy" in net.advice
     job = describe(
-        JobFailed({"job_id": 3, "state": "failed", "error_code": "model_missing", "error": "no model"}), words
+        JobFailed(
+            {
+                "job_id": "5e1d0c9b8a7f6e5d4c3b2a1908f7e6d5",
+                "state": "failed",
+                "error_code": "model_missing",
+                "error": "no model",
+            }
+        ),
+        words,
     )
     assert (job.code, job.headline, job.detail) == ("model_missing", "The Run ended with an error.", "no model")
 
@@ -108,3 +117,14 @@ def test_the_map_list_pages_drops_a_flagged_row_and_searches_what_is_loaded() ->
     assert [(g.key, [r.name for r in rows]) for g, rows in grouped(lib.rows, lib.groups)] == [
         ("s1", ["N-46-IX"]), ("root", ["M-40"]),
     ]  # fmt: skip
+
+
+def test_a_downloads_file_name_never_leaves_the_chosen_folder() -> None:
+    """A map's name is one file name in the folder: its separators, a parent's ``..`` and what Windows refuses never
+    reach the path (a name with ``/`` or ``..`` once wrote outside the folder: a bug hunt of 2026-12-16)."""
+    fallback = "ab" * 8
+    for name in ("../../etc/x", "a/b", "..", "C:\\evil", "  .hidden. ", "", "a" * 300):
+        made = file_name(name, fallback=fallback)
+        assert made and "/" not in made and "\\" not in made and ":" not in made, (name, made)
+        assert made not in (".", "..") and not made.startswith(".") and len(made) <= 120, (name, made)
+    assert file_name("..", fallback=fallback) == fallback and file_name("Лист 1", fallback=fallback) == "Лист 1"

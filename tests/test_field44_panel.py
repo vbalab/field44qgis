@@ -81,15 +81,20 @@ def test_the_panel_is_drawn_from_the_declarations_alone() -> None:
     assert coerce(a.settings[2], 7.6) == 8 and duration(65.2) == "1:05" and duration(3725) == "1:02:05"
 
 
+#: A job's id as the server names it: opaque text (its public id since the plugin's 0.6.0), never a number.
+JOB = "0f3c9a6e1b2d4c5a8e7f6a5b4c3d2e1f"
+
+
 def test_a_live_job_turns_run_into_stop_and_says_where_it_is() -> None:
     view = _view()
-    view["steps"][0]["job"] = {"job_id": 9, "step": "a", "state": "queued", "fraction": 0.0, "queue": {"position": 3}}
+    view["steps"][0]["job"] = {"job_id": JOB, "step": "a", "state": "queued", "fraction": 0.0, "queue": {"position": 3}}
     m = block_model(ENTRY, view, WORDS)
     assert m.live_job is not None and m.live_job.line == "Queued · #3" and m.live_job.live
+    assert m.live_job.job_id == JOB  # what Stop sends back, as the server named it
     assert not m.steps[0].can_run and m.confirm is not None and not m.confirm.enabled
-    view["steps"][0]["job"] = {"job_id": 9, "step": "a", "state": "running", "phase": "work", "fraction": 0.4}
+    view["steps"][0]["job"] = {"job_id": JOB, "step": "a", "state": "running", "phase": "work", "fraction": 0.4}
     assert block_model(ENTRY, view, WORDS).steps[0].job.line == "Working on it"  # type: ignore[union-attr]
-    view["steps"][0]["job"] = {"job_id": 9, "step": "a", "state": "done", "elapsed_s": 75, "fraction": 1.0}
+    view["steps"][0]["job"] = {"job_id": JOB, "step": "a", "state": "done", "elapsed_s": 75, "fraction": 1.0}
     done = block_model(ENTRY, view, WORDS)
     assert done.live_job is None and done.steps[0].job.line == "Ran in 1:15"  # type: ignore[union-attr]
 

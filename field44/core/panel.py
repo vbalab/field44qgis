@@ -107,7 +107,7 @@ class JobModel(NamedTuple):
     """A step's newest job.
 
     Attributes:
-        job_id: Its id.
+        job_id: Its id (opaque text: the server's public id of the job).
         state: ``queued`` | ``running`` | ``done`` | ``failed``.
         live: Still going (Stop applies).
         fraction: 0..1.
@@ -116,7 +116,7 @@ class JobModel(NamedTuple):
         error_code: Its error code when it failed, else "".
     """
 
-    job_id: int
+    job_id: str
     state: str
     live: bool
     fraction: float
@@ -320,7 +320,7 @@ def _job(block: str, job: Mapping[str, Any], words: Words) -> JobModel:
         failed = words.first(f"err.{code}", default=str(job.get("error") or code))
         line = failed
     return JobModel(
-        job_id=int(job.get("job_id") or 0),
+        job_id=str(job.get("job_id") or ""),
         state=state,
         live=live,
         fraction=float(job.get("fraction") or 0.0),

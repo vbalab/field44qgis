@@ -322,7 +322,7 @@ class Field44Dock(QDockWidget):
 
         self.tasks.start("field44: the map list", run, done=read, failed=self.show_error)
 
-    def upload_sheet(self, path: str | None = None, folder_id: int | None = None, *, ask: bool = True) -> None:
+    def upload_sheet(self, path: str | None = None, folder_id: str | None = None, *, ask: bool = True) -> None:
         """Upload a sheet (asking the file and the folder unless given), then show it in the list and open it."""
         if self.server is None:
             return
@@ -333,7 +333,7 @@ class Field44Dock(QDockWidget):
                 return
         chosen = Path(path)
 
-        def go(folder: int | None) -> None:
+        def go(folder: str | None) -> None:
             def done(result: dict[str, Any]) -> None:
                 m = result.get("map") or {}
                 key = "plugin.upload.duplicate" if result.get("state") == "duplicate" else "plugin.upload.done"

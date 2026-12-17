@@ -7,6 +7,7 @@ over ``QgsBlockingNetworkRequest``, so its proxy and certificate settings apply)
 
 from __future__ import annotations
 
+import http.client
 import ssl
 import urllib.error
 import urllib.request
@@ -100,7 +101,10 @@ class UrllibTransport:
             with self._opener.open(req, timeout=timeout) as answer:
                 return int(answer.status), dict(answer.headers.items()), answer.read()
         except urllib.error.HTTPError as err:
-            with err:
-                return int(err.code), dict(err.headers.items()), err.read()
-        except (urllib.error.URLError, OSError) as err:
+            try:
+                with err:
+                    return int(err.code), dict(err.headers.items()), err.read()
+            except (http.client.HTTPException, OSError) as cut:  # the error's own body cut short
+                raise TransportError(f"{method} {url}: {cut}") from cut
+        except (urllib.error.URLError, http.client.HTTPException, OSError) as err:  # a reply cut short is one too
             raise TransportError(f"{method} {url}: {err}") from err
